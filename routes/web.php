@@ -19,11 +19,7 @@ Route::middleware([
 });
 
 Route::middleware(['admin'])->group(function () {
-    Route::get('/run-check-peminjaman', function () {
-    Artisan::call('check:peminjaman');
-    return "Notifikasi peminjaman berhasil dibuat.";
-});
-    
+
     Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
     Route::get('/tambah_user', [AdminController::class, 'tambah_user']);
     Route::post('/simpan_user', [AdminController::class, 'simpan_user']);
@@ -84,10 +80,5 @@ Route::middleware(['auth', 'user', 'check.user.ban'])->group(function () {
     Route::get('/batal_pinjam/{id}', [HomeController::class, 'batal_pinjam']);
     Route::get('/riwayat_buku', [HomeController::class, 'riwayat_buku']);
     Route::post('/kembalikan_buku_user/{id}', [HomeController::class, 'kembalikan_buku_user']);
-
-    Route::get('/run-check-peminjaman', function () {
-    Artisan::call('check:peminjaman');
-    return "Notifikasi peminjaman berhasil dibuat.";
-});
 
 });
