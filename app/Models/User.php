@@ -2,19 +2,27 @@
 
 namespace App\Models;
 
+use App\Mail\ForgotPasswordMail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
-use Carbon\Carbon;
 use App\Models\Pinjam;
+use App\Models\UnbanRequest;
+use App\Models\Notification;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasProfilePhoto, Notifiable, TwoFactorAuthenticatable, SoftDeletes;
+    use HasApiTokens,
+        HasFactory,
+        HasProfilePhoto,
+        Notifiable,
+        TwoFactorAuthenticatable,
+        SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -48,6 +56,20 @@ class User extends Authenticatable
         ];
     }
 
+    public function sendPasswordResetNotification($token)
+    {
+        $resetUrl = url(route('password.reset', [
+            'token' => $token,
+            'email' => $this->email,
+        ], false));
+
+        Mail::to($this->email)
+            ->queue(
+                (new ForgotPasswordMail($resetUrl))
+                    ->onQueue('high')
+            );
+    }
+
     public function pinjams()
     {
         return $this->hasMany(Pinjam::class);
@@ -65,27 +87,41 @@ class User extends Authenticatable
 
     public function updateBanStatus(): void
     {
-        if ($this->banned_until && now()->gt($this->banned_until)) {
-            $this->is_banned = false;
-            $this->banned_until = null;
-            $this->save();
+        $now = now();
+
+        if (!$this->hasOverduePinjam()) {
+            if ($this->is_banned || $this->banned_until) {
+                $this->forceFill([
+                    'is_banned' => false,
+                    'banned_until' => null,
+                ])->save();
+            }
             return;
         }
 
-        if ($this->hasOverduePinjam()) {
-            $this->is_banned = true;
-
-            if (!$this->banned_until) {
-                $this->banned_until = now()->addDays(7);
-            }
-
-            $this->save();
+        if ($this->is_banned && $this->banned_until && $now->lte($this->banned_until)) {
+            return;
         }
+
+        $this->forceFill([
+            'is_banned' => true,
+            'banned_until' => $now->addDays(7),
+        ])->save();
     }
 
     public function canAccess(): bool
     {
         $this->updateBanStatus();
         return !$this->is_banned;
+    }
+
+    public function unbanRequests()
+    {
+        return $this->hasMany(UnbanRequest::class);
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
     }
 }

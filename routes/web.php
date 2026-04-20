@@ -3,10 +3,13 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\HomeController;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Artisan;
 
-route::get('/',[HomeController::class,'index']);
-Route::get('/home', [AdminController::class, 'index'])->name('home');
+use App\Mail\ForgotPasswordMail;
+
+Route::get('/',[HomeController::class,'index'])->name('home');;
+Route::get('/home', [AdminController::class, 'index'])->name('/');
 
 Route::middleware([
     'auth:sanctum',
@@ -17,6 +20,16 @@ Route::middleware([
         return view('dashboard');
     })->name('dashboard');
 });
+
+Route::get('/tes-mailtrap', function () {
+    Mail::raw('Tes SMTP Mailtrap berhasil 🚀', function ($message) {
+        $message->to('test@contoh.com')
+                ->subject('Tes SMTP Mailtrap');
+    });
+
+    return 'Email terkirim ke Mailtrap';
+});
+
 
 Route::middleware(['admin'])->group(function () {
 
@@ -65,6 +78,9 @@ Route::middleware(['admin'])->group(function () {
     Route::get('/force_delete_pinjam/{id}', [AdminController::class, 'force_delete_pinjam']);
     Route::get('/konfirmasi_pengembalian/{id}', [AdminController::class, 'konfirmasi_pengembalian']);
 
+    Route::get('/unban', [AdminController::class,'permintaan_unban']);
+    Route::post('/unban/approve/{id}', [AdminController::class,'approve_unban']);
+    Route::post('/unban/reject/{id}', [AdminController::class,'reject_unban']);
 
 });
 
@@ -72,6 +88,17 @@ Route::get('/detail_buku/{id}', [HomeController::class, 'detail_buku']);
 Route::get('/jelajah', [HomeController::class, 'jelajah']);
 Route::get('/kontak', [HomeController::class, 'kontak']);
 Route::get('/tentang', [HomeController::class, 'tentang']);
+Route::get('/', [HomeController::class, 'index']);
+Route::get('/profile', [HomeController::class, 'profile']);
+Route::post('/notification/read/{id}', [HomeController::class, 'notificationRead']);
+Route::delete('/notification/delete/{id}', [HomeController::class, 'notificationDelete']);
+
+Route::get('/home/unban_request', [HomeController::class, 'unbanForm'])
+    ->middleware('auth');
+
+Route::post('/request-unban', [HomeController::class, 'requestUnban'])
+    ->middleware('auth');
+
 
 Route::middleware(['auth', 'user', 'check.user.ban'])->group(function () {
 

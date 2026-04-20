@@ -69,6 +69,12 @@
 
                 <ul class="user-dropdown">
                   <li>
+                    <a href="{{ url('/profile') }}" class="profile-link">
+                      Profile
+                    </a>
+                  </li>
+
+                  <li>
                     <form method="POST" action="{{ route('logout') }}">
                       @csrf
                       <button type="submit" class="logout-btn">
@@ -112,7 +118,7 @@
   right: 0;
   background: #1f2122;
   border-radius: 12px;
-  min-width: 140px;
+  min-width: 160px;
   padding: 6px 0;
   display: none;
   box-shadow: 0 10px 30px rgba(0,0,0,.35);
@@ -122,6 +128,21 @@
   margin: 0;
 }
 
+/* PROFILE LINK */
+.profile-link {
+  display: block;
+  width: 100%;
+  color: #fff;
+  padding: 10px 18px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.profile-link:hover {
+  background: rgba(255,255,255,.08);
+}
+
+/* LOGOUT BUTTON */
 .logout-btn {
   width: 100%;
   background: transparent;

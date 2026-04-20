@@ -16,7 +16,7 @@ class CheckUserBan
             $user = Auth::user();
 
             if (!$user->canAccess()) {
-                return redirect()->route('home')
+                return redirect()->route('/')
                     ->with('error', 'Akun Anda sedang diblokir sementara');
             }
         }

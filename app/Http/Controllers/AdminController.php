@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\Buku;
 use App\Models\Kategori;
 use App\Models\Pinjam;
+use App\Models\UnbanRequest;
+use App\Models\Notification;
 use Illuminate\Support\Facades\Hash;
 
 use Illuminate\Support\Facades\Auth;
@@ -541,4 +543,83 @@ class AdminController extends Controller
 
             return view('admin.pinjam.riwayat', compact('data'));
         }
-        }
+
+        public function permintaan_unban()
+{
+    $requests = \App\Models\UnbanRequest::with('user')
+        ->where('status', 'pending')
+        ->latest()
+        ->get();
+
+    return view('admin.unban.unban', compact('requests'));
+}
+
+
+       public function approve_unban(Request $request, $id)
+{
+    $request->validate([
+        'alasan_admin' => 'required'
+    ]);
+
+    $unban = UnbanRequest::findOrFail($id);
+    $user = $unban->user;
+
+    if ($user->hasOverduePinjam()) {
+        return back()->with('error', 'User masih memiliki pinjaman overdue');
+    }
+
+    $unban->update([
+        'status' => 'disetujui',
+        'alasan_admin' => $request->alasan_admin,
+        'admin_id' => Auth::id(),
+        'diproses_pada' => now(),
+        'notified' => false 
+    ]);
+
+    $user->update([
+        'is_banned' => false,
+        'banned_until' => null
+    ]);
+
+    Notification::create([
+        'user_id' => $user->id,
+        'type' => 'unban_approved',
+        'title' => 'Permohonan Unban Disetujui',
+        'message' => 'Akun kamu telah diaktifkan kembali. Silakan gunakan sistem perpustakaan dengan bijak.',
+        'is_read' => false,
+        'action_url' => url('/profile')
+    ]);
+
+    return back()->with('message', 'User berhasil di-unban');
+}
+
+      public function reject_unban(Request $request, $id)
+{
+    $request->validate([
+        'alasan_admin' => 'required'
+    ]);
+
+    $unban = UnbanRequest::findOrFail($id);
+    $user = $unban->user;
+
+    $unban->update([
+        'status' => 'ditolak',
+        'alasan_admin' => $request->alasan_admin,
+        'admin_id' => Auth::id(),
+        'diproses_pada' => now(),
+        'notified' => false
+    ]);
+
+
+    Notification::create([
+        'user_id' => $user->id,
+        'type' => 'unban_rejected',
+        'title' => 'Permohonan Unban Ditolak',
+        'message' => 'Permohonan unban ditolak. Alasan admin: '.$request->alasan_admin,
+        'is_read' => false,
+        'action_url' => url('/profile')
+    ]);
+
+    return back()->with('message', 'Permohonan unban ditolak');
+}
+}

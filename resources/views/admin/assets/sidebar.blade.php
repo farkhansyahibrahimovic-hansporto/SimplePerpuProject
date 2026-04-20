@@ -54,6 +54,14 @@
             </a>
         </li>
     </ul>
+    
+        <li class="{{ request()->is('unban') ? 'active' : '' }}">
+            <a href="{{ url('unban') }}">
+                <i class="icon-paper-and-pencil"></i>
+                Pengajuan Banding
+            </a>
+        </li>
+    </ul>
 </nav>
 
 <style>

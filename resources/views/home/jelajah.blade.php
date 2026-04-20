@@ -308,7 +308,7 @@
                             <div class="book-actions">
                                 <a href="{{ url('detail_buku', $d->id) }}" class="btn-detail">Detail</a>
                                 @if ($d->stok > 0)
-                                    <a href="{{ url('pinjam_buku', $d->id) }}" class="btn-pinjam">Pinjam</a>
+                                    <a href="{{ url('pinjam', $d->id) }}" class="btn-pinjam">Pinjam</a>
                                 @endif
                             </div>
                         </div>
